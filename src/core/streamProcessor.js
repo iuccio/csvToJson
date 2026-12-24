@@ -1,7 +1,7 @@
-/* globals CsvFormatError */
 'use strict';
 
 const stringUtils = require('../util/stringUtils');
+const { CsvFormatError } = require('./errors');
 
 const QUOTE_CHAR = '"';
 const CRLF = '\r\n';
@@ -264,7 +264,8 @@ class StreamProcessor {
      * @private
      */
     _processCompleteRecords() {
-        const parseResult = this._parseRecordsFromBuffer(this.buffer, this.isInsideQuotes);
+        // The kept buffer always starts at the beginning of a record, so parse it from outside quotes
+        const parseResult = this._parseRecordsFromBuffer(this.buffer, false);
 
         this.buffer = parseResult.remainingBuffer;
         this.isInsideQuotes = parseResult.isInsideQuotes;
