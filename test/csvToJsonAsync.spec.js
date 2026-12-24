@@ -170,6 +170,34 @@ describe('Async API testing', () => {
                 });
         });
 
+        it('should return the same rows wherever a chunk ends', async () => {
+            const csvData = 'id,"full name",note\r\n1,"Doe, John","said ""hi""\r\nand left"\r\n2,,"""quoted"""\r\n3,"","last, one"\r\n';
+            const expected = [
+                { id: 1, 'full name': 'Doe, John', note: 'said "hi"\r\nand left' },
+                { id: 2, 'full name': '', note: '"quoted"' },
+                { id: 3, 'full name': '', note: 'last, one' }
+            ];
+            csvToJsonAsync.supportQuotedField(true);
+
+            for (let i = 1; i < csvData.length; i++) {
+                const stream = Readable.from([csvData.slice(0, i), csvData.slice(i)]);
+                const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+                assert.deepStrictEqual(result, expected, `chunk ends at ${i}`);
+            }
+
+            const result = await csvToJsonAsync.getJsonFromStreamAsync(Readable.from(csvData.split('')));
+            assert.deepStrictEqual(result, expected, 'one character per chunk');
+        });
+
+        it('should reject with a CsvFormatError when a quote is not closed', () => {
+            const stream = Readable.from(['id,name\n1,"John', '\n2,Jane\n']);
+
+            return assert.rejects(
+                csvToJsonAsync.supportQuotedField(true).getJsonFromStreamAsync(stream),
+                { name: 'CsvFormatError' }
+            );
+        });
+
         it('should reject when stream is not provided', () => {
             return csvToJsonAsync.getJsonFromStreamAsync(null)
                 .then(() => { throw new Error('Should reject'); })
