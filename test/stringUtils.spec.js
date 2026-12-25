@@ -84,6 +84,24 @@ describe('StringUtils', () => {
                     expectedValue: '-0012345'
                 },
                 {
+                    name: 'should preserve decimals with leading zeros as string',
+                    input: '00.5',
+                    expectedType: 'string',
+                    expectedValue: '00.5'
+                },
+                {
+                    name: 'should preserve negative decimals with leading zeros as string',
+                    input: '-01.5',
+                    expectedType: 'string',
+                    expectedValue: '-01.5'
+                },
+                {
+                    name: 'should convert decimals with a single leading zero to number',
+                    input: '0.5',
+                    expectedType: 'number',
+                    expectedValue: 0.5
+                },
+                {
                     name: 'should preserve integers above MAX_SAFE_INTEGER as string',
                     input: '9007199254740992', // MAX_SAFE_INTEGER + 1
                     expectedType: 'string',
