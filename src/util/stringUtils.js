@@ -9,6 +9,7 @@ class StringUtils {
     static PATTERNS = {
         INTEGER: /^-?\d+$/,
         FLOAT: /^-?\d*\.\d+$/,
+        FLOAT_LEADING_ZERO: /^-?0\d/,
         WHITESPACE: /\s/g
     };
 
@@ -152,11 +153,17 @@ class StringUtils {
 
     /**
      * Convert a float string to number or keep as string if conversion is unsafe
+     * or if it has redundant leading zeros (e.g., '00.5' stays as string)
      * @param {string} value - Float string to convert
      * @returns {number|string} Number if finite and valid, otherwise string value
      * @private
      */
     convertFloat(value) {
+        // Like integers, keep redundant leading zeros ('00.5', '-01.5')
+        if (StringUtils.PATTERNS.FLOAT_LEADING_ZERO.test(value)) {
+            return String(value);
+        }
+
         const num = Number(value);
         return Number.isFinite(num) ? num : String(value);
     }
