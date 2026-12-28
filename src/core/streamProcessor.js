@@ -29,6 +29,8 @@ class StreamProcessor {
         this.csvConfig = csvConfig;
         this.isBrowser = options.isBrowser || (typeof window !== 'undefined' && typeof document !== 'undefined');
         this.buffer = '';
+        // One decoder for the whole stream, because a character can be split between two chunks
+        this.textDecoder = typeof globalThis.TextDecoder !== 'undefined' ? new globalThis.TextDecoder() : null;
         this.isInsideQuotes = false;
         this.headers = null;
         this.headerRowIndex = csvConfig.indexHeaderValue !== null && !isNaN(csvConfig.indexHeaderValue)
@@ -56,8 +58,8 @@ class StreamProcessor {
         let chunkString;
         if (typeof chunk === 'string') {
             chunkString = chunk;
-        } else if (this.isBrowser && typeof globalThis.TextDecoder !== 'undefined') {
-            chunkString = new globalThis.TextDecoder().decode(chunk);
+        } else if (this.textDecoder) {
+            chunkString = this.textDecoder.decode(chunk, { stream: true });
         } else if (this.isBrowser) {
             // Fallback for older browsers without TextDecoder
             chunkString = String.fromCharCode.apply(null, new Uint8Array(chunk));
@@ -247,6 +249,9 @@ class StreamProcessor {
      * Finalize processing when the stream ends
      */
     finalizeProcessing() {
+        if (this.textDecoder) {
+            this.buffer += this.textDecoder.decode();
+        }
         this._processRemainingBuffer();
         this._validateProcessingResult();
     }
