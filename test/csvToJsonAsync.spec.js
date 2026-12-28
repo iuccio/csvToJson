@@ -189,6 +189,21 @@ describe('Async API testing', () => {
             assert.deepStrictEqual(result, expected, 'one character per chunk');
         });
 
+        it('should keep characters that are split between two chunks', async () => {
+            const csvData = Buffer.from('name,city\nJosé,Zürich\nИван,София\n李雷,北京 😀\n');
+            const expected = [
+                { name: 'José', city: 'Zürich' },
+                { name: 'Иван', city: 'София' },
+                { name: '李雷', city: '北京 😀' }
+            ];
+
+            for (let i = 1; i < csvData.length; i++) {
+                const stream = Readable.from([csvData.subarray(0, i), csvData.subarray(i)]);
+                const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+                assert.deepStrictEqual(result, expected, `chunk ends at byte ${i}`);
+            }
+        });
+
         it('should reject with a CsvFormatError when a quote is not closed', () => {
             const stream = Readable.from(['id,name\n1,"John', '\n2,Jane\n']);
 
