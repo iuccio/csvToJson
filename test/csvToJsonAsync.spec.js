@@ -170,6 +170,21 @@ describe('Async API testing', () => {
                 });
         });
 
+        it('should split quoted streams on a delimiter longer than one character', async () => {
+            const stream = Readable.from(['id||name||note\n1||"Doe || John"||"a|b"\n2||""||last\n']);
+            csvToJsonAsync.supportQuotedField(true).fieldDelimiter('||');
+
+            try {
+                const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+                assert.deepStrictEqual(result, [
+                    { id: 1, name: 'Doe || John', note: 'a|b' },
+                    { id: 2, name: '', note: 'last' }
+                ]);
+            } finally {
+                csvToJsonAsync.fieldDelimiter(',');
+            }
+        });
+
         it('should return the same rows wherever a chunk ends', async () => {
             const csvData = 'id,"full name",note\r\n1,"Doe, John","said ""hi""\r\nand left"\r\n2,,"""quoted"""\r\n3,"","last, one"\r\n';
             const expected = [
