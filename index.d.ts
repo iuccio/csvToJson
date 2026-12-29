@@ -28,7 +28,7 @@ declare module 'convert-csv-to-json' {
     fieldDelimiter(delimiter: string): this;
 
     /**
-     * Defines the index where the header is defined
+     * Zero-based header row, or -1 to use column indexes as keys
      */
     indexHeader(index: number): this;
 
