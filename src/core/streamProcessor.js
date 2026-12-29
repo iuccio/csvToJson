@@ -303,7 +303,7 @@ class StreamProcessor {
     _processRecord(record) {
         if (this.headers === null && this.currentRecordIndex === this.headerRowIndex) {
             this._processHeaderRecord(record);
-        } else if (this.headers !== null) {
+        } else if (this.headers !== null || this.headerRowIndex === -1) {
             this._processDataRecord(record);
         }
     }
@@ -411,19 +411,22 @@ class StreamProcessor {
 
     /**
      * Convert a parsed CSV row into a JSON object using header names
-     * @param {string[]} headers - Array of header names
+     * @param {string[]|null} headers - Header names, or null for indexed columns
      * @param {string[]} currentLine - Array of field values for the current row
      * @returns {object} Parsed row object keyed by header names
      * @private
      */
     _buildJsonResult(headers, currentLine) {
         const jsonObject = {};
-        for (let j = 0; j < headers.length; j++) {
+        const columnCount = headers ? headers.length : currentLine.length;
+        for (let j = 0; j < columnCount; j++) {
             if (this.ignoredIndexes.has(j)) {
                 continue;
             }
 
-            const propertyName = stringUtils.trimPropertyName(this.csvConfig.isTrimHeaderFieldWhiteSpace, headers[j]);
+            const propertyName = headers
+                ? stringUtils.trimPropertyName(this.csvConfig.isTrimHeaderFieldWhiteSpace, headers[j])
+                : j;
             let value = currentLine[j];
 
             if (this._isParseSubArray(value)) {
@@ -573,7 +576,7 @@ class StreamProcessor {
             return;
         }
 
-        if (!this.headers) {
+        if (!this.headers && this.headerRowIndex !== -1) {
             throw CsvFormatError.missingHeader();
         }
     }

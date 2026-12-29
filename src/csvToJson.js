@@ -37,18 +37,20 @@ class CsvToJson extends Configurable {
     const records = this.parseRecords(parsedCsv);
     const fieldDelimiter = this.getFieldDelimiter(config);
     let index = this.getIndexHeader(config);
-    let headers;
+    let headers = null;
 
-    while (index < records.length) {
-      headers = this.getFields(records[index], config, fieldDelimiter);
-      if (stringUtils.hasContent(headers)) {
-        break;
+    if (index !== -1) {
+      while (index < records.length) {
+        headers = this.getFields(records[index], config, fieldDelimiter);
+        if (stringUtils.hasContent(headers)) {
+          break;
+        }
+        index++;
       }
-      index++;
-    }
 
-    if (!headers) {
-      throw CsvFormatError.missingHeader();
+      if (!headers) {
+        throw CsvFormatError.missingHeader();
+      }
     }
 
     const jsonResult = [];
@@ -286,7 +288,7 @@ class CsvToJson extends Configurable {
   /**
    * Build a JSON object from headers and field values
    * Applies type formatting and sub-array parsing as configured
-   * @param {string[]} headers - Array of header field names
+   * @param {string[]|null} headers - Header field names, or null for indexed columns
    * @param {string[]} currentLine - Array of field values
    * @param {ParserConfig} [config] - Frozen parser configuration
    * @returns {object} JSON object with header names as keys
@@ -295,12 +297,13 @@ class CsvToJson extends Configurable {
   buildJsonResult(headers, currentLine, config = this.config) {
     let jsonObject = {};
     const ignoredIndexes = config.indexesToIgnore ? new Set(config.indexesToIgnore) : new Set();
-    for (let j = 0; j < headers.length; j++) {
+    const columnCount = headers ? headers.length : currentLine.length;
+    for (let j = 0; j < columnCount; j++) {
       if (ignoredIndexes.has(j)) {
         continue;
       }
 
-      let propertyName = stringUtils.trimPropertyName(config.isTrimHeaderFieldWhiteSpace, headers[j]);
+      const propertyName = headers ? stringUtils.trimPropertyName(config.isTrimHeaderFieldWhiteSpace, headers[j]) : j;
       let value = currentLine[j];
 
       if (this.isParseSubArray(value, config)) {
