@@ -401,9 +401,10 @@ class StreamProcessor {
                 } else {
                     insideQuotes = !insideQuotes;
                 }
-            } else if (char === delimiter && !insideQuotes) {
+            } else if (!insideQuotes && line.startsWith(delimiter, i)) {
                 fields.push(currentField);
                 currentField = '';
+                i += delimiter.length - 1;
             } else {
                 currentField += char;
             }

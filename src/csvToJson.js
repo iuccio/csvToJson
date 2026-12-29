@@ -427,10 +427,11 @@ class CsvToJson extends Configurable {
           // Regular quote: toggle quoted state
           insideQuotes = !insideQuotes;
         }
-      } else if (char === delimiter && !insideQuotes) {
+      } else if (!insideQuotes && line.startsWith(delimiter, i)) {
         // Delimiter outside quotes marks field boundary
         fields.push(currentField);
         currentField = '';
+        i += delimiter.length - 1;
       } else {
         // Regular character (including embedded newlines in quoted fields)
         currentField += char;
@@ -484,7 +485,7 @@ class CsvToJson extends Configurable {
     }
     
     let afterQuotes = index + 2;
-    return afterQuotes === line.length || line[afterQuotes] === delimiter;
+    return afterQuotes === line.length || line.startsWith(delimiter, afterQuotes);
   }
 }
 
