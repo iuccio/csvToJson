@@ -75,4 +75,16 @@ describe('API testing quoted fields', function () {
 
     });
 
+    it('should treat quotes as regular characters when quoted fields are not supported', function () {
+        let result = index.fieldDelimiter(',')
+            .supportQuotedField(false)
+            .csvStringToJson('size,name\n5",pipe\n6",tube\n7",rod\n');
+
+        expect(result).toEqual([
+            { size: '5"', name: 'pipe' },
+            { size: '6"', name: 'tube' },
+            { size: '7"', name: 'rod' }
+        ]);
+    });
+
 });

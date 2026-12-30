@@ -34,7 +34,7 @@ class CsvToJson extends Configurable {
   csvToJsonWithConfig(parsedCsv, config) {
     this.validateInputConfig(config);
 
-    const records = this.parseRecords(parsedCsv);
+    const records = this.parseRecords(parsedCsv, config);
     const fieldDelimiter = this.getFieldDelimiter(config);
     let index = this.getIndexHeader(config);
     let headers;
@@ -164,12 +164,14 @@ class CsvToJson extends Configurable {
   }
 
   /**
-   * Parse CSV content into individual records, respecting quoted fields that may span multiple lines.
+   * Parse CSV content into individual records.
+   * With quoted field support enabled, quoted fields may span multiple lines. Otherwise quotes are regular characters.
    * RFC 4180 compliant parsing - handles quoted fields that may contain newlines.
    * @param {string} csvContent - The raw CSV content
+   * @param {ParserConfig} [config] - Parser configuration
    * @returns {string[]} Array of record strings
    */
-  parseRecords(csvContent) {
+  parseRecords(csvContent, config = this.config) {
     let records = [];
     let currentRecord = '';
     let insideQuotes = false;
@@ -179,7 +181,7 @@ class CsvToJson extends Configurable {
       let char = csvContent[i];
       
       // Handle quote characters
-      if (char === QUOTE_CHAR) {
+      if (config.isSupportQuotedField && char === QUOTE_CHAR) {
         if (insideQuotes && i + 1 < csvContent.length && csvContent[i + 1] === QUOTE_CHAR) {
           // Escaped quote: two consecutive quotes = single quote representation
           currentRecord += QUOTE_CHAR + QUOTE_CHAR;

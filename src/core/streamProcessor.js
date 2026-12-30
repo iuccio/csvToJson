@@ -489,7 +489,7 @@ class StreamProcessor {
         while (i < buffer.length) {
             const char = buffer[i];
 
-            if (char === QUOTE_CHAR) {
+            if (this.csvConfig.isSupportQuotedField && char === QUOTE_CHAR) {
                 const escapedQuoteResult = this._handleEscapedQuote(buffer, i, insideQuotes);
                 if (escapedQuoteResult.wasEscaped) {
                     currentRecord += QUOTE_CHAR + QUOTE_CHAR;

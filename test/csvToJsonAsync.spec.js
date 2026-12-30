@@ -198,6 +198,13 @@ describe('Async API testing', () => {
             );
         });
 
+        it('should treat quotes as regular characters when quoted fields are not supported', async () => {
+            const stream = Readable.from(['size,name\n5",pi', 'pe\n6",tube\n7",rod\n']);
+            const result = await csvToJsonAsync.supportQuotedField(false).getJsonFromStreamAsync(stream);
+
+            assert.deepStrictEqual(result.map(row => row.name), ['pipe', 'tube', 'rod']);
+        });
+
         it('should reject when stream is not provided', () => {
             return csvToJsonAsync.getJsonFromStreamAsync(null)
                 .then(() => { throw new Error('Should reject'); })
