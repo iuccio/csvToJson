@@ -163,7 +163,9 @@ class CsvToJsonAsync extends Configurable {
         const fs = require('fs');
         const config = this.getParserConfig();
         const encoding = typeof config.encoding === 'string' ? config.encoding : 'utf8';
-        const stream = fs.createReadStream(filePath, { encoding });
+        const stream = fileUtils.isEncodedFile(encoding)
+            ? fileUtils.createDecodedReadStream(filePath, encoding)
+            : fs.createReadStream(filePath, { encoding });
         return this.getJsonFromStreamAsync(stream);
     }
 }

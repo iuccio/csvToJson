@@ -1,6 +1,8 @@
 'use strict';
 
 const fs = require('fs');
+const { Readable } = require('stream');
+const { StringDecoder } = require('string_decoder');
 const { FileOperationError } = require('../core/errors');
 
 const ENCODED_FILE_ENCODINGS = new Set(['base64', 'hex']);
@@ -15,9 +17,8 @@ class FileUtils {
      * Determine whether the encoding represents a binary-encoded file.
      * @param {string} encoding - File encoding label
      * @returns {boolean} True when encoding is base64 or hex
-     * @private
      */
-    _isEncodedFile(encoding) {
+    isEncodedFile(encoding) {
         return ENCODED_FILE_ENCODINGS.has(encoding);
     }
 
@@ -29,11 +30,44 @@ class FileUtils {
      * @private
      */
     _decodeContent(rawContent, encoding) {
-        if (this._isEncodedFile(encoding)) {
+        if (this.isEncodedFile(encoding)) {
             return Buffer.from(rawContent, encoding).toString('utf8');
         }
 
         return rawContent;
+    }
+
+    /**
+     * Decode the chunks of a file stored as base64 or hex while it is read.
+     * @param {string} fileInputName - Path to file to read
+     * @param {string} encoding - Encoding used for the file (base64 or hex)
+     * @yields {string} UTF-8 decoded content
+     * @private
+     */
+    async *_decodeFileChunks(fileInputName, encoding) {
+        // Each group of characters is decoded on its own: 4 in base64 are 3 bytes, 2 in hex are 1 byte
+        const groupLength = encoding === 'hex' ? 2 : 4;
+        const decoder = new StringDecoder('utf8');
+        let pending = '';
+
+        for await (const chunk of fs.createReadStream(fileInputName, { encoding: 'utf8' })) {
+            pending += chunk.replace(/\s/g, '');
+            const end = pending.length - pending.length % groupLength;
+            yield decoder.write(Buffer.from(pending.slice(0, end), encoding));
+            pending = pending.slice(end);
+        }
+
+        yield decoder.end(Buffer.from(pending, encoding));
+    }
+
+    /**
+     * Create a stream with the decoded content of a file stored as base64 or hex.
+     * @param {string} fileInputName - Path to file to read
+     * @param {string} encoding - Encoding used for the file (base64 or hex)
+     * @returns {Readable} Stream of UTF-8 decoded strings
+     */
+    createDecodedReadStream(fileInputName, encoding) {
+        return Readable.from(this._decodeFileChunks(fileInputName, encoding));
     }
 
     /**
@@ -76,7 +110,7 @@ class FileUtils {
      * @private
      */
     _readFileSync(fileInputName, encoding) {
-        if (this._isEncodedFile(encoding)) {
+        if (this.isEncodedFile(encoding)) {
             const rawContent = fs.readFileSync(fileInputName, 'utf8');
             return this._decodeContent(rawContent, encoding);
         }
@@ -107,7 +141,7 @@ class FileUtils {
      * @private
      */
     _readFileAsyncWithPromises(fileInputName, encoding) {
-        if (this._isEncodedFile(encoding)) {
+        if (this.isEncodedFile(encoding)) {
             return fs.promises.readFile(fileInputName, 'utf8')
                 .then(rawContent => this._decodeContent(rawContent, encoding));
         }
@@ -140,7 +174,7 @@ class FileUtils {
                 }
 
                 try {
-                    const content = this._isEncodedFile(encoding)
+                    const content = this.isEncodedFile(encoding)
                         ? this._decodeContent(this._toString(data), encoding)
                         : this._toString(data);
                     resolve(content);
@@ -149,7 +183,7 @@ class FileUtils {
                 }
             };
 
-            const readEncoding = this._isEncodedFile(encoding) ? 'utf8' : encoding;
+            const readEncoding = this.isEncodedFile(encoding) ? 'utf8' : encoding;
             fs.readFile(fileInputName, readEncoding, callback);
         });
     }
