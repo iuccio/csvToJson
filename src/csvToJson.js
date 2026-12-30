@@ -347,7 +347,7 @@ class CsvToJson extends Configurable {
    */
   isParseSubArray(value, config = this.config) {
     if (config.parseSubArrayDelimiter) {
-      if (value && (value.indexOf(config.parseSubArrayDelimiter) === 0 && value.lastIndexOf(config.parseSubArrayDelimiter) === (value.length - 1))) {
+      if (value && value.length > 1 && (value.indexOf(config.parseSubArrayDelimiter) === 0 && value.lastIndexOf(config.parseSubArrayDelimiter) === (value.length - 1))) {
         return true;
       }
     }
