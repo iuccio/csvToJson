@@ -330,7 +330,7 @@ class StreamProcessor {
         if (stringUtils.hasContent(dataFields)) {
             const row = this._buildJsonResult(this.headers, dataFields);
             const processedRow = this._applyRowMapper(row);
-            if (processedRow !== null) {
+            if (processedRow !== null && processedRow !== undefined) {
                 this.parsedRecords.push(processedRow);
             }
         }
