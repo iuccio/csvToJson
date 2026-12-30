@@ -447,7 +447,7 @@ class StreamProcessor {
      */
     _isParseSubArray(value) {
         if (this.csvConfig.parseSubArrayDelimiter) {
-            return value && (value.indexOf(this.csvConfig.parseSubArrayDelimiter) === 0 && value.lastIndexOf(this.csvConfig.parseSubArrayDelimiter) === value.length - 1);
+            return value && value.length > 1 && (value.indexOf(this.csvConfig.parseSubArrayDelimiter) === 0 && value.lastIndexOf(this.csvConfig.parseSubArrayDelimiter) === value.length - 1);
         }
         return false;
     }
