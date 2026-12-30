@@ -1,10 +1,10 @@
-/* globals CsvFormatError, FileOperationError */
+/* globals CsvFormatError */
 'use strict';
 
 const fileUtils = require('./util/fileUtils');
 const csvToJson = require('./csvToJson');
 const Configurable = require('./core/configurable');
-const { InputValidationError } = require('./core/errors');
+const { FileOperationError, InputValidationError } = require('./core/errors');
 const StreamProcessor = require('./core/streamProcessor');
 
 /**
@@ -164,7 +164,17 @@ class CsvToJsonAsync extends Configurable {
         const config = this.getParserConfig();
         const encoding = typeof config.encoding === 'string' ? config.encoding : 'utf8';
         const stream = fs.createReadStream(filePath, { encoding });
-        return this.getJsonFromStreamAsync(stream);
+
+        let readError;
+        stream.on('error', error => {
+            readError = error;
+        });
+
+        try {
+            return await this.getJsonFromStreamAsync(stream);
+        } catch (error) {
+            throw error === readError ? new FileOperationError('read', filePath, error) : error;
+        }
     }
 }
 
