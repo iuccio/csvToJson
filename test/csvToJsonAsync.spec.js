@@ -198,6 +198,24 @@ describe('Async API testing', () => {
             );
         });
 
+        it('should find the header row wherever a chunk ends', async () => {
+            const expected = [{ id: 1, name: 'John' }, { id: 2, name: 'Jane' }];
+            csvToJsonAsync.fieldDelimiter(',').indexHeader(1);
+
+            try {
+                for (const lineEnding of ['\r\n', '\n', '\r']) {
+                    const csvData = ['report', 'id,name', '1,John', '2,Jane', ''].join(lineEnding);
+                    for (let i = 1; i < csvData.length; i++) {
+                        const stream = Readable.from([csvData.slice(0, i), csvData.slice(i)]);
+                        const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+                        assert.deepStrictEqual(result, expected, `${JSON.stringify(lineEnding)}, chunk ends at ${i}`);
+                    }
+                }
+            } finally {
+                csvToJsonAsync.indexHeader(0);
+            }
+        });
+
         it('should reject when stream is not provided', () => {
             return csvToJsonAsync.getJsonFromStreamAsync(null)
                 .then(() => { throw new Error('Should reject'); })
