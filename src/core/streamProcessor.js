@@ -498,6 +498,10 @@ class StreamProcessor {
                 } else {
                     insideQuotes = !insideQuotes;
                 }
+            } else if (!insideQuotes && char === CR && i === buffer.length - 1) {
+                // The next chunk may start with the LF of a CRLF, so keep the record open until then
+                currentRecord += char;
+                break;
             } else if (!insideQuotes && this._isLineEnding(buffer, i)) {
                 const lineEndingLength = this._getLineEndingLength(buffer, i);
                 completeRecords.push(currentRecord);
