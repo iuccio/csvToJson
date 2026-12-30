@@ -301,7 +301,7 @@ class StreamProcessor {
      * @private
      */
     _processRecord(record) {
-        if (this.headers === null && this.currentRecordIndex === this.headerRowIndex) {
+        if (this.headers === null && this.currentRecordIndex >= this.headerRowIndex) {
             this._processHeaderRecord(record);
         } else if (this.headers !== null) {
             this._processDataRecord(record);
