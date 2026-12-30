@@ -100,6 +100,22 @@ class CsvToJsonAsync extends Configurable {
     }
 
     /**
+     * Parse CSV string content and return as stringified JSON (async)
+     * @param {string} csvString - CSV content as string
+     * @returns {Promise<string>} JSON stringified array of objects
+     * @throws {InputValidationError} If csvString is null or undefined
+     * @throws {CsvFormatError} If CSV is malformed
+     * @example
+     * const csvToJson = require('convert-csv-to-json');
+     * const jsonString = await csvToJson.csvStringToJsonStringifiedAsync('name,age\nAlice,30');
+     * console.log(jsonString);
+     */
+    async csvStringToJsonStringifiedAsync(csvString) {
+        const json = await this.csvStringToJsonAsync(csvString);
+        return JSON.stringify(json, undefined, 1);
+    }
+
+    /**
      * Parse CSV from a Readable stream and return parsed data as JSON array
      * Processes data in chunks for memory-efficient handling of large files
      * @param {object} stream - Node.js Readable stream containing CSV data
