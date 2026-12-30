@@ -26,6 +26,18 @@ describe('indexHeader(-1)', () => {
         expect(parser.browser.csvStringToJson(csv)).toEqual(expected);
     });
 
+    it('skips blank records but counts filtered rows when indexing mapper calls', async () => {
+        const csv = '\nAlice\n\nskip\nBob';
+        const parser = csvToJson.indexHeader(-1)
+            .mapRows((row, index) => row[0] === 'skip' ? null : { name: row[0], index });
+        const expected = [{ name: 'Alice', index: 0 }, { name: 'Bob', index: 2 }];
+
+        expect(await parser.getJsonFromStreamAsync(Readable.from([csv]))).toEqual(expected);
+        expect(parser.csvStringToJson(csv)).toEqual(expected);
+        expect(await parser.csvStringToJsonAsync(csv)).toEqual(expected);
+        expect(parser.browser.csvStringToJson(csv)).toEqual(expected);
+    });
+
     it('parses the first streamed record even when it spans chunks', async () => {
         const stream = Readable.from(['Ali', 'ce,30\nBob,25']);
         expect(await csvToJson.indexHeader(-1).getJsonFromStreamAsync(stream)).toEqual([

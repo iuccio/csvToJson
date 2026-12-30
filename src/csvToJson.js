@@ -54,13 +54,17 @@ class CsvToJson extends Configurable {
     }
 
     const jsonResult = [];
+    let dataRowIndex = 0;
     for (let i = index + 1; i < records.length; i++) {
       const currentLine = this.getFields(records[i], config, fieldDelimiter);
 
       if (stringUtils.hasContent(currentLine)) {
         let row = this.buildJsonResult(headers, currentLine, config);
         if (config.rowMapper) {
-          row = config.rowMapper(row, i - (index + 1));
+          // Match stream indexing for headerless input while preserving named-header offsets.
+          const rowIndex = index === -1 ? dataRowIndex : i - (index + 1);
+          row = config.rowMapper(row, rowIndex);
+          dataRowIndex++;
           if (row != null) {
             jsonResult.push(row);
           }
