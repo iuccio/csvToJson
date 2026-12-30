@@ -8,19 +8,19 @@ declare module 'convert-csv-to-json' {
     /**
      * Prints a digit as Number type (for example 32 instead of '32')
      */
-    formatValueByType(active: boolean): this;
+    formatValueByType(active?: boolean): this;
 
     /**
      * Removes any whitespaces in the header field
      * @defaultValue `false`
      */
-    trimHeaderFieldWhiteSpace(active: boolean): this;
+    trimHeaderFieldWhiteSpace(active?: boolean): this;
 
     /**
      * Makes parser aware of quoted fields
      * @defaultValue `false`
      */
-    supportQuotedField(active: boolean): this;
+    supportQuotedField(active?: boolean): this;
 
     /**
      * Defines the field delimiter which will be used to split the fields
@@ -35,7 +35,7 @@ declare module 'convert-csv-to-json' {
     /**
      * Defines how to match and parse a sub array
      */
-    parseSubArray(delimiter: string, separator: string): this;
+    parseSubArray(delimiter?: string, separator?: string): this;
 
     /**
      * Set column indexes to ignore
@@ -167,12 +167,12 @@ declare module 'convert-csv-to-json' {
    * Browser API exposes parsing helpers for browser environments.
    */
   export interface BrowserApi {
-    formatValueByType(active: boolean): this;
-    trimHeaderFieldWhiteSpace(active: boolean): this;
-    supportQuotedField(active: boolean): this;
+    formatValueByType(active?: boolean): this;
+    trimHeaderFieldWhiteSpace(active?: boolean): this;
+    supportQuotedField(active?: boolean): this;
     fieldDelimiter(delimiter: string): this;
     indexHeader(index: number): this;
-    parseSubArray(delimiter: string, separator: string): this;
+    parseSubArray(delimiter?: string, separator?: string): this;
     ignoreColumnIndexes(indexes: number[]): this;
     mapRows(mapperFn: (row: any, index: number) => any | null): this;
 
@@ -214,6 +214,18 @@ declare module 'convert-csv-to-json' {
      * Parse CSV from a File object using streaming for memory-efficient processing
      */
     getJsonFromFileStreamingAsync(file: File): Promise<any[]>;
+    /**
+     * Parse CSV from a File object using streaming and pass the rows to a callback in chunks
+     */
+    getJsonFromFileStreamingAsyncWithCallback(
+      file: File,
+      options: {
+        chunkSize?: number;
+        onChunk: (rows: any[], processed: number, total: number | null) => void;
+        onComplete?: (allRows: any[]) => void;
+        onError?: (error: Error) => void;
+      },
+    ): Promise<void>;
   }
 
   export const browser: BrowserApi;
