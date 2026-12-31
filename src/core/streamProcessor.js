@@ -56,8 +56,12 @@ class StreamProcessor {
     processChunk(chunk) {
         // Convert chunk to string, handling both Node.js Buffers and browser Uint8Array
         let chunkString;
-        if (typeof chunk === 'string') {
-            chunkString = chunk;
+        if (chunk === undefined) {
+            // The decoder would take it as an empty chunk
+            throw new TypeError('Invalid stream chunk: undefined');
+        } else if (typeof chunk === 'string') {
+            // Bytes that are still waiting for the rest of their character belong before this text
+            chunkString = chunk && this.textDecoder ? this.textDecoder.decode() + chunk : chunk;
         } else if (this.textDecoder) {
             chunkString = this.textDecoder.decode(chunk, { stream: true });
         } else if (this.isBrowser) {
