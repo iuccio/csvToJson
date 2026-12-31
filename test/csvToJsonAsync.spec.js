@@ -204,6 +204,17 @@ describe('Async API testing', () => {
             }
         });
 
+        it('should keep an incomplete character in its row when a string chunk follows', async () => {
+            const stream = Readable.from([Buffer.from('name\nJos'), Buffer.from([0xC3]), '', '\nAna\n']);
+            const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+            assert.deepStrictEqual(result, [{ name: 'Jos\uFFFD' }, { name: 'Ana' }]);
+        });
+
+        it('should reject an undefined chunk', async () => {
+            const stream = Readable.from([Buffer.from('name\nAlice\n'), undefined]);
+            await assert.rejects(csvToJsonAsync.getJsonFromStreamAsync(stream), TypeError);
+        });
+
         it('should reject with a CsvFormatError when a quote is not closed', () => {
             const stream = Readable.from(['id,name\n1,"John', '\n2,Jane\n']);
 
