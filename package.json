@@ -50,8 +50,11 @@
   },
   "homepage": "https://github.com/iuccio/CSVtoJSON#readme",
   "devDependencies": {
+    "@babel/preset-env": "^7.28.3",
+    "@babel/preset-typescript": "^7.27.1",
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
+    "babel-jest": "^30.5.2",
     "better-docs": "^2.7.3",
     "browserify": "^17.0.1",
     "eslint": "^10.1.0",
@@ -59,8 +62,7 @@
     "http-server": "^14.1.1",
     "jest": "^30.2.0",
     "jsdoc": "^4.0.5",
-    "ts-jest": "^29.4.5",
-    "typescript": "^6.0.2"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "provenance": true,
