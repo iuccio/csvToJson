@@ -185,6 +185,16 @@ describe('Async API testing', () => {
             }
         });
 
+        it('should reject a quoted-stream delimiter containing the quote character', async () => {
+            const stream = Readable.from(['id|"name\n1|"Alice\n']);
+            csvToJsonAsync.supportQuotedField(true).fieldDelimiter('|"');
+
+            await assert.rejects(
+                () => csvToJsonAsync.getJsonFromStreamAsync(stream),
+                /Configuration conflict.*fieldDelimiter.*\|"/
+            );
+        });
+
         it('should return the same rows wherever a chunk ends', async () => {
             const csvData = 'id,"full name",note\r\n1,"Doe, John","said ""hi""\r\nand left"\r\n2,,"""quoted"""\r\n3,"","last, one"\r\n';
             const expected = [
