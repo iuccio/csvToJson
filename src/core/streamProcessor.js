@@ -1,7 +1,7 @@
 'use strict';
 
 const stringUtils = require('../util/stringUtils');
-const { CsvFormatError } = require('./errors');
+const { ConfigurationError, CsvFormatError } = require('./errors');
 
 const QUOTE_CHAR = '"';
 const CRLF = '\r\n';
@@ -26,9 +26,13 @@ class StreamProcessor {
      * @param {function(Error): void} [options.onError] - Callback for errors
      */
     constructor(csvConfig, options = {}) {
+        ConfigurationError.validateQuotedFieldConfig(csvConfig);
+
         this.csvConfig = csvConfig;
         this.isBrowser = options.isBrowser || (typeof window !== 'undefined' && typeof document !== 'undefined');
         this.buffer = '';
+        // One decoder for the whole stream, because a character can be split between two chunks
+        this.textDecoder = typeof globalThis.TextDecoder !== 'undefined' ? new globalThis.TextDecoder() : null;
         this.isInsideQuotes = false;
         this.headers = null;
         this.headerRowIndex = csvConfig.indexHeaderValue !== null && !isNaN(csvConfig.indexHeaderValue)
@@ -54,10 +58,14 @@ class StreamProcessor {
     processChunk(chunk) {
         // Convert chunk to string, handling both Node.js Buffers and browser Uint8Array
         let chunkString;
-        if (typeof chunk === 'string') {
-            chunkString = chunk;
-        } else if (this.isBrowser && typeof globalThis.TextDecoder !== 'undefined') {
-            chunkString = new globalThis.TextDecoder().decode(chunk);
+        if (chunk === undefined) {
+            // The decoder would take it as an empty chunk
+            throw new TypeError('Invalid stream chunk: undefined');
+        } else if (typeof chunk === 'string') {
+            // Bytes that are still waiting for the rest of their character belong before this text
+            chunkString = chunk && this.textDecoder ? this.textDecoder.decode() + chunk : chunk;
+        } else if (this.textDecoder) {
+            chunkString = this.textDecoder.decode(chunk, { stream: true });
         } else if (this.isBrowser) {
             // Fallback for older browsers without TextDecoder
             chunkString = String.fromCharCode.apply(null, new Uint8Array(chunk));
@@ -247,6 +255,9 @@ class StreamProcessor {
      * Finalize processing when the stream ends
      */
     finalizeProcessing() {
+        if (this.textDecoder) {
+            this.buffer += this.textDecoder.decode();
+        }
         this._processRemainingBuffer();
         this._validateProcessingResult();
     }
@@ -303,7 +314,7 @@ class StreamProcessor {
     _processRecord(record) {
         if (this.headers === null && this.currentRecordIndex === this.headerRowIndex) {
             this._processHeaderRecord(record);
-        } else if (this.headers !== null) {
+        } else if (this.headers !== null || this.headerRowIndex === -1) {
             this._processDataRecord(record);
         }
     }
@@ -392,9 +403,10 @@ class StreamProcessor {
                 } else {
                     insideQuotes = !insideQuotes;
                 }
-            } else if (char === delimiter && !insideQuotes) {
+            } else if (!insideQuotes && line.startsWith(delimiter, i)) {
                 fields.push(currentField);
                 currentField = '';
+                i += delimiter.length - 1;
             } else {
                 currentField += char;
             }
@@ -411,19 +423,22 @@ class StreamProcessor {
 
     /**
      * Convert a parsed CSV row into a JSON object using header names
-     * @param {string[]} headers - Array of header names
+     * @param {string[]|null} headers - Header names, or null for indexed columns
      * @param {string[]} currentLine - Array of field values for the current row
      * @returns {object} Parsed row object keyed by header names
      * @private
      */
     _buildJsonResult(headers, currentLine) {
         const jsonObject = {};
-        for (let j = 0; j < headers.length; j++) {
+        const columnCount = headers ? headers.length : currentLine.length;
+        for (let j = 0; j < columnCount; j++) {
             if (this.ignoredIndexes.has(j)) {
                 continue;
             }
 
-            const propertyName = stringUtils.trimPropertyName(this.csvConfig.isTrimHeaderFieldWhiteSpace, headers[j]);
+            const propertyName = headers
+                ? stringUtils.trimPropertyName(this.csvConfig.isTrimHeaderFieldWhiteSpace, headers[j])
+                : j;
             let value = currentLine[j];
 
             if (this._isParseSubArray(value)) {
@@ -498,6 +513,10 @@ class StreamProcessor {
                 } else {
                     insideQuotes = !insideQuotes;
                 }
+            } else if (!insideQuotes && char === CR && i === buffer.length - 1) {
+                // The next chunk may start with the LF of a CRLF, so keep the record open until then
+                currentRecord += char;
+                break;
             } else if (!insideQuotes && this._isLineEnding(buffer, i)) {
                 const lineEndingLength = this._getLineEndingLength(buffer, i);
                 completeRecords.push(currentRecord);
@@ -573,7 +592,7 @@ class StreamProcessor {
             return;
         }
 
-        if (!this.headers) {
+        if (!this.headers && this.headerRowIndex !== -1) {
             throw CsvFormatError.missingHeader();
         }
     }

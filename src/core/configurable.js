@@ -58,7 +58,7 @@ class Configurable {
 
   /**
    * Set the row index where CSV headers are located.
-   * @param {number} indexHeaderValue - Zero-based row index containing headers
+   * @param {number} indexHeaderValue - Zero-based header row, or -1 to use column indexes as keys
    * @returns {this} For method chaining
    */
   indexHeader(indexHeaderValue) {

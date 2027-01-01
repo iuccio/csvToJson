@@ -112,6 +112,26 @@ describe('Browser API', () => {
       }
     });
 
+    test('getJsonFromStreamAsync keeps characters that are split between two chunks', async () => {
+      const csv = Buffer.from('name;city\nJosé;Zürich\nИван;София\n李雷;北京 😀');
+
+      for (let i = 1; i < csv.length; i++) {
+        const stream = new global.ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(csv.subarray(0, i)));
+            controller.enqueue(new Uint8Array(csv.subarray(i)));
+            controller.close();
+          }
+        });
+
+        expect(await browser.getJsonFromStreamAsync(stream)).toEqual([
+          { name: 'José', city: 'Zürich' },
+          { name: 'Иван', city: 'София' },
+          { name: '李雷', city: '北京 😀' }
+        ]);
+      }
+    });
+
     test('getJsonFromStreamAsync rejects when ReadableStream not available', async () => {
       const original = global.ReadableStream;
       if (original !== undefined) delete global.ReadableStream;

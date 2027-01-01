@@ -170,6 +170,31 @@ describe('Async API testing', () => {
                 });
         });
 
+        it('should split quoted streams on a delimiter longer than one character', async () => {
+            const stream = Readable.from(['id||name||note\n1||"Doe || John"||"a|b"\n2||""||last\n']);
+            csvToJsonAsync.supportQuotedField(true).fieldDelimiter('||');
+
+            try {
+                const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+                assert.deepStrictEqual(result, [
+                    { id: 1, name: 'Doe || John', note: 'a|b' },
+                    { id: 2, name: '', note: 'last' }
+                ]);
+            } finally {
+                csvToJsonAsync.fieldDelimiter(',');
+            }
+        });
+
+        it('should reject a quoted-stream delimiter containing the quote character', async () => {
+            const stream = Readable.from(['id|"name\n1|"Alice\n']);
+            csvToJsonAsync.supportQuotedField(true).fieldDelimiter('|"');
+
+            await assert.rejects(
+                () => csvToJsonAsync.getJsonFromStreamAsync(stream),
+                /Configuration conflict.*fieldDelimiter.*\|"/
+            );
+        });
+
         it('should return the same rows wherever a chunk ends', async () => {
             const csvData = 'id,"full name",note\r\n1,"Doe, John","said ""hi""\r\nand left"\r\n2,,"""quoted"""\r\n3,"","last, one"\r\n';
             const expected = [
@@ -189,6 +214,32 @@ describe('Async API testing', () => {
             assert.deepStrictEqual(result, expected, 'one character per chunk');
         });
 
+        it('should keep characters that are split between two chunks', async () => {
+            const csvData = Buffer.from('name,city\nJosé,Zürich\nИван,София\n李雷,北京 😀\n');
+            const expected = [
+                { name: 'José', city: 'Zürich' },
+                { name: 'Иван', city: 'София' },
+                { name: '李雷', city: '北京 😀' }
+            ];
+
+            for (let i = 1; i < csvData.length; i++) {
+                const stream = Readable.from([csvData.subarray(0, i), csvData.subarray(i)]);
+                const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+                assert.deepStrictEqual(result, expected, `chunk ends at byte ${i}`);
+            }
+        });
+
+        it('should keep an incomplete character in its row when a string chunk follows', async () => {
+            const stream = Readable.from([Buffer.from('name\nJos'), Buffer.from([0xC3]), '', '\nAna\n']);
+            const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+            assert.deepStrictEqual(result, [{ name: 'Jos\uFFFD' }, { name: 'Ana' }]);
+        });
+
+        it('should reject an undefined chunk', async () => {
+            const stream = Readable.from([Buffer.from('name\nAlice\n'), undefined]);
+            await assert.rejects(csvToJsonAsync.getJsonFromStreamAsync(stream), TypeError);
+        });
+
         it('should reject with a CsvFormatError when a quote is not closed', () => {
             const stream = Readable.from(['id,name\n1,"John', '\n2,Jane\n']);
 
@@ -196,6 +247,24 @@ describe('Async API testing', () => {
                 csvToJsonAsync.supportQuotedField(true).getJsonFromStreamAsync(stream),
                 { name: 'CsvFormatError' }
             );
+        });
+
+        it('should find the header row wherever a chunk ends', async () => {
+            const expected = [{ id: 1, name: 'John' }, { id: 2, name: 'Jane' }];
+            csvToJsonAsync.fieldDelimiter(',').indexHeader(1);
+
+            try {
+                for (const lineEnding of ['\r\n', '\n', '\r']) {
+                    const csvData = ['report', 'id,name', '1,John', '2,Jane', ''].join(lineEnding);
+                    for (let i = 1; i < csvData.length; i++) {
+                        const stream = Readable.from([csvData.slice(0, i), csvData.slice(i)]);
+                        const result = await csvToJsonAsync.getJsonFromStreamAsync(stream);
+                        assert.deepStrictEqual(result, expected, `${JSON.stringify(lineEnding)}, chunk ends at ${i}`);
+                    }
+                }
+            } finally {
+                csvToJsonAsync.indexHeader(0);
+            }
         });
 
         it('should reject when stream is not provided', () => {

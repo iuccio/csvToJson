@@ -84,7 +84,7 @@ exports.trimHeaderFieldWhiteSpace = function (active = false) {
  * Set the row index where CSV headers are located
  * Use this if headers are not on the first line (row 0)
  * @category 1-Core API
- * @param {number} index - Zero-based row index containing headers
+ * @param {number} index - Zero-based header row, or -1 to use column indexes as keys
  * @returns {object} Module context for method chaining
  */
 exports.indexHeader = function (index) {

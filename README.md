@@ -146,7 +146,7 @@ All APIs (Sync, Async and Browser) support the same configuration methods:
 - `fieldDelimiter(char)` - Set field delimiter (default: `,`)
 - `formatValueByType()` - Auto-convert numbers, booleans
 - `supportQuotedField(bool)` - Handle quoted fields with embedded delimiters
-- `indexHeader(num)` - Specify header row (default: 0)
+- `indexHeader(num)` - Specify header row (default: 0, -1 for no header)
 - `trimHeaderFieldWhiteSpace(bool)` - Remove spaces from headers
 - `ignoreColumnIndexes(indexes)` - Exclude specific columns by index from the JSON output
 - `parseSubArray(delim, sep)` - Parse delimited arrays
@@ -190,6 +190,14 @@ csvToJson.supportQuotedField(true).getJsonFromCsv('data.csv');
 ```js
 // If headers are in row 2 (3rd line):
 csvToJson.indexHeader(2).getJsonFromCsv('data.csv');
+```
+
+For CSV without a header, use `indexHeader(-1)` to keep the first record as data.
+Each row uses its original zero-based column indexes as keys, even when you ignore columns.
+
+```js
+csvToJson.indexHeader(-1).csvStringToJson('Alice,30\nBob,25');
+// [{ '0': 'Alice', '1': '30' }, { '0': 'Bob', '1': '25' }]
 ```
 
 #### `trimHeaderFieldWhiteSpace(bool)` - Remove spaces from headers

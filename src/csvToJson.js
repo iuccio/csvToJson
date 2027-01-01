@@ -37,28 +37,34 @@ class CsvToJson extends Configurable {
     const records = this.parseRecords(parsedCsv);
     const fieldDelimiter = this.getFieldDelimiter(config);
     let index = this.getIndexHeader(config);
-    let headers;
+    let headers = null;
 
-    while (index < records.length) {
-      headers = this.getFields(records[index], config, fieldDelimiter);
-      if (stringUtils.hasContent(headers)) {
-        break;
+    if (index !== -1) {
+      while (index < records.length) {
+        headers = this.getFields(records[index], config, fieldDelimiter);
+        if (stringUtils.hasContent(headers)) {
+          break;
+        }
+        index++;
       }
-      index++;
-    }
 
-    if (!headers) {
-      throw CsvFormatError.missingHeader();
+      if (!headers) {
+        throw CsvFormatError.missingHeader();
+      }
     }
 
     const jsonResult = [];
+    let dataRowIndex = 0;
     for (let i = index + 1; i < records.length; i++) {
       const currentLine = this.getFields(records[i], config, fieldDelimiter);
 
       if (stringUtils.hasContent(currentLine)) {
         let row = this.buildJsonResult(headers, currentLine, config);
         if (config.rowMapper) {
-          row = config.rowMapper(row, i - (index + 1));
+          // Match stream indexing for headerless input while preserving named-header offsets.
+          const rowIndex = index === -1 ? dataRowIndex : i - (index + 1);
+          row = config.rowMapper(row, rowIndex);
+          dataRowIndex++;
           if (row != null) {
             jsonResult.push(row);
           }
@@ -286,7 +292,7 @@ class CsvToJson extends Configurable {
   /**
    * Build a JSON object from headers and field values
    * Applies type formatting and sub-array parsing as configured
-   * @param {string[]} headers - Array of header field names
+   * @param {string[]|null} headers - Header field names, or null for indexed columns
    * @param {string[]} currentLine - Array of field values
    * @param {ParserConfig} [config] - Frozen parser configuration
    * @returns {object} JSON object with header names as keys
@@ -295,12 +301,13 @@ class CsvToJson extends Configurable {
   buildJsonResult(headers, currentLine, config = this.config) {
     let jsonObject = {};
     const ignoredIndexes = config.indexesToIgnore ? new Set(config.indexesToIgnore) : new Set();
-    for (let j = 0; j < headers.length; j++) {
+    const columnCount = headers ? headers.length : currentLine.length;
+    for (let j = 0; j < columnCount; j++) {
       if (ignoredIndexes.has(j)) {
         continue;
       }
 
-      let propertyName = stringUtils.trimPropertyName(config.isTrimHeaderFieldWhiteSpace, headers[j]);
+      const propertyName = headers ? stringUtils.trimPropertyName(config.isTrimHeaderFieldWhiteSpace, headers[j]) : j;
       let value = currentLine[j];
 
       if (this.isParseSubArray(value, config)) {
@@ -361,17 +368,7 @@ class CsvToJson extends Configurable {
    * @private
    */
   validateInputConfig(config = this.config) {
-    if (config.isSupportQuotedField) {
-      if (this.getFieldDelimiter(config) === '"') {
-        throw ConfigurationError.quotedFieldConflict('fieldDelimiter', '"');
-      }
-      if (config.parseSubArraySeparator === '"') {
-        throw ConfigurationError.quotedFieldConflict('parseSubArraySeparator', '"');
-      }
-      if (config.parseSubArrayDelimiter === '"') {
-        throw ConfigurationError.quotedFieldConflict('parseSubArrayDelimiter', '"');
-      }
-    }
+    ConfigurationError.validateQuotedFieldConfig(config);
   }
 
   /**
@@ -420,10 +417,11 @@ class CsvToJson extends Configurable {
           // Regular quote: toggle quoted state
           insideQuotes = !insideQuotes;
         }
-      } else if (char === delimiter && !insideQuotes) {
+      } else if (!insideQuotes && line.startsWith(delimiter, i)) {
         // Delimiter outside quotes marks field boundary
         fields.push(currentField);
         currentField = '';
+        i += delimiter.length - 1;
       } else {
         // Regular character (including embedded newlines in quoted fields)
         currentField += char;
@@ -477,7 +475,7 @@ class CsvToJson extends Configurable {
     }
     
     let afterQuotes = index + 2;
-    return afterQuotes === line.length || line[afterQuotes] === delimiter;
+    return afterQuotes === line.length || line.startsWith(delimiter, afterQuotes);
   }
 }
 
