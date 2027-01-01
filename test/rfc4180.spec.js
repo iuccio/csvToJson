@@ -22,6 +22,12 @@ describe('RFC 4180 Compliance Tests', function () {
     });
 
     describe('RFC 4180 Quoted Fields', function () {
+        it('should reject a delimiter containing the quote character', function () {
+            expect(function () {
+                index.supportQuotedField(true).fieldDelimiter('|"').csvStringToJson('id|"name\n1|"Alice');
+            }).toThrow(/Configuration conflict.*fieldDelimiter.*\|"/);
+        });
+
         it('should split on a delimiter longer than one character', function () {
             let csv = 'id||name||note\n1||"Doe || John"||"a|b"\n2||""||last\n';
             let result = index.supportQuotedField(true).fieldDelimiter('||').csvStringToJson(csv);

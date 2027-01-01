@@ -100,6 +100,30 @@ class ConfigurationError extends CsvParsingError {
     }
 
     /**
+     * Validate configuration options that conflict with quoted-field parsing.
+     * @param {object} config - Parser configuration
+     * @param {string} [defaultDelimiter=','] - Default field delimiter
+     * @returns {void}
+     * @static
+     */
+    static validateQuotedFieldConfig(config, defaultDelimiter = ',') {
+        if (!config.isSupportQuotedField) {
+            return;
+        }
+
+        const fieldDelimiter = config.delimiter || defaultDelimiter;
+        if (typeof fieldDelimiter === 'string' && fieldDelimiter.includes('"')) {
+            throw ConfigurationError.quotedFieldConflict('fieldDelimiter', fieldDelimiter);
+        }
+        if (config.parseSubArraySeparator === '"') {
+            throw ConfigurationError.quotedFieldConflict('parseSubArraySeparator', '"');
+        }
+        if (config.parseSubArrayDelimiter === '"') {
+            throw ConfigurationError.quotedFieldConflict('parseSubArrayDelimiter', '"');
+        }
+    }
+
+    /**
      * Create error for quoted field configuration conflict
      * Occurs when quote character is used as delimiter while quoted fields are enabled
      * @param {string} optionName - Name of the conflicting option

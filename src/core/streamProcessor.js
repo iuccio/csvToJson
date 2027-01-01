@@ -1,7 +1,7 @@
 'use strict';
 
 const stringUtils = require('../util/stringUtils');
-const { CsvFormatError } = require('./errors');
+const { ConfigurationError, CsvFormatError } = require('./errors');
 
 const QUOTE_CHAR = '"';
 const CRLF = '\r\n';
@@ -26,6 +26,8 @@ class StreamProcessor {
      * @param {function(Error): void} [options.onError] - Callback for errors
      */
     constructor(csvConfig, options = {}) {
+        ConfigurationError.validateQuotedFieldConfig(csvConfig);
+
         this.csvConfig = csvConfig;
         this.isBrowser = options.isBrowser || (typeof window !== 'undefined' && typeof document !== 'undefined');
         this.buffer = '';

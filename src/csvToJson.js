@@ -368,17 +368,7 @@ class CsvToJson extends Configurable {
    * @private
    */
   validateInputConfig(config = this.config) {
-    if (config.isSupportQuotedField) {
-      if (this.getFieldDelimiter(config) === '"') {
-        throw ConfigurationError.quotedFieldConflict('fieldDelimiter', '"');
-      }
-      if (config.parseSubArraySeparator === '"') {
-        throw ConfigurationError.quotedFieldConflict('parseSubArraySeparator', '"');
-      }
-      if (config.parseSubArrayDelimiter === '"') {
-        throw ConfigurationError.quotedFieldConflict('parseSubArrayDelimiter', '"');
-      }
-    }
+    ConfigurationError.validateQuotedFieldConfig(config);
   }
 
   /**
